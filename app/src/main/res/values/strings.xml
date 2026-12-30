@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Pengaduan Layanan Sampah</string>
-    <string name="app_subtitle">Bidang PLP • Kabupaten Nagekeo</string>
-    <string name="app_tagline">Layanan Pengaduan Persampahan Warga</string>
+    <string name="app_name">LaporBersih Nagekeo</string>
+    <string name="app_subtitle">#NagekeoBersih • Bidang PLP</string>
+    <string name="app_tagline">#NagekeoBersih • Pengaduan Layanan Sampah</string>
 
     <!-- Slide Onboarding Content -->
     <string name="slide_1_title">Setiap Laporan Adalah Amanah</string>
@@ -52,7 +52,7 @@
 
     <!-- Validation & Feedback -->
     <string name="error_name_required">Nama lengkap wajib diisi.</string>
-    <string name="error_phone_invalid">Masukkan nomor HP yang valid (contoh: 0812xxxx).</string>
+    <string name="error_phone_invalid">Masukkan nomor HP yang valid.</string>
     <string name="error_address_required">Alamat / Kelurahan wajib diisi.</string>
     <string name="error_report_required">Uraian pengaduan minimal 10 karakter.</string>
     <string name="error_gas_url_missing">URL Google Apps Script belum diatur. Laporan disimpan di antrean perangkat.</string>

@@ -12,14 +12,14 @@ enum class ComplainantTier(
         shortLabel = "Sudah Bayar",
         fullLabel = "Terdaftar & Sudah Bayar Retribusi",
         shortDesc = "Wajib retribusi aktif lunas",
-        detailHint = "Laporan Anda masuk jalur layanan reguler prioritas. Pastikan nama & No. HP sesuai data wajib retribusi agar terverifikasi otomatis oleh sistem SAPU."
+        detailHint = "Laporan Anda masuk jalur layanan reguler prioritas. Pastikan nama & No. HP sesuai data wajib retribusi agar terverifikasi otomatis oleh sistem LaporBersih."
     ),
     BELUM_BAYAR(
         gasCode = "belum",
         shortLabel = "Belum Bayar",
         fullLabel = "Terdaftar & Belum Membayar",
         shortDesc = "Terdaftar, tunggakan bulan ini",
-        detailHint = "Laporan tetap diterima dan tercatat di Data_Laporan. Segera lakukan pembayaran retribusi bulan berjalan di Bidang PLP Nagekeo agar status kembali lunas."
+        detailHint = "Laporan tetap diterima dan dicatat. Segera lakukan pembayaran retribusi bulan berjalan di Bidang PLP Nagekeo agar status kembali lunas."
     ),
     BELUM_TERDAFTAR(
         gasCode = "tidak",
@@ -49,7 +49,7 @@ data class UserProfile(
     val addressDetail: String = "",
     val nikOptional: String = "",
     val tier: ComplainantTier = ComplainantTier.LUNAS,
-    val gasUrl: String = "",
+    val gasUrl: String = com.example.util.SapuConstants.DEFAULT_GAS_URL,
     val slideAutoMode: Boolean = true,
     val lastSlideIndex: Int = 0
 )

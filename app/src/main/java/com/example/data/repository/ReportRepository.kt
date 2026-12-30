@@ -63,19 +63,11 @@ class ReportRepository(
         val insertedId = reportDao.insert(entity)
         val saved = entity.copy(localId = insertedId)
 
-        if (gasUrl.isBlank()) {
-            val queued = saved.copy(
-                syncStatus = ReportSyncStatus.MENUNGGU_KIRIM.name,
-                syncMessage = "Tersimpan di antrean lokal. Atur URL Web App GAS di tab Akun untuk mengirim otomatis."
-            )
-            reportDao.update(queued)
-            return SubmitOutcome.SavedLocallyQueue(queued, queued.syncMessage)
-        }
-
+        val targetUrl = gasUrl.ifBlank { com.example.util.SapuConstants.DEFAULT_GAS_URL }
         val fotoDataUrl = photoLocalPath?.let { ImageBase64Helper.filePathToDataUrl(it) }.orEmpty()
         return when (
             val result = gasApiClient.submitComplaint(
-                rawUrl = gasUrl,
+                rawUrl = targetUrl,
                 nama = saved.nama,
                 hp = saved.hp,
                 alamat = saved.alamat,
@@ -105,12 +97,10 @@ class ReportRepository(
     }
 
     suspend fun retrySend(report: ReportEntity, gasUrl: String): GasResult {
-        if (gasUrl.isBlank()) {
-            return GasResult.Error("URL Google Apps Script belum diatur di tab Akun.")
-        }
+        val targetUrl = gasUrl.ifBlank { com.example.util.SapuConstants.DEFAULT_GAS_URL }
         val fotoDataUrl = report.photoLocalPath?.let { ImageBase64Helper.filePathToDataUrl(it) }.orEmpty()
         val result = gasApiClient.submitComplaint(
-            rawUrl = gasUrl,
+            rawUrl = targetUrl,
             nama = report.nama,
             hp = report.hp,
             alamat = report.alamat,

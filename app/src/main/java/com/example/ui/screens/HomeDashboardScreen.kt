@@ -33,10 +33,12 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -91,6 +93,8 @@ fun HomeDashboardScreen(
     onOpenHistoryClick: () -> Unit,
     onOpenReportDetail: (ReportEntity) -> Unit,
     onOpenSlideGallery: () -> Unit,
+    onOpenDrawer: () -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -121,7 +125,7 @@ fun HomeDashboardScreen(
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Image(
                             painter = painterResource(id = R.drawable.slide_bg_geo),
-                            contentDescription = "Latar geometris SAPU Nagekeo",
+                            contentDescription = "Latar geometris LaporBersih Nagekeo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.matchParentSize()
                         )
@@ -149,41 +153,87 @@ fun HomeDashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = Color(0x33FFFFFF)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = SapuConstants.formatWitaClock(nowMillis),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = GoldAccent,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = onOpenSlideGallery,
-                                    shape = RoundedCornerShape(50),
-                                    color = Color(0xCC06A77D),
-                                    modifier = Modifier.testTag("open_slide_gallery_button")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    Surface(
+                                        onClick = onOpenDrawer,
+                                        shape = CircleShape,
+                                        color = Color(0x40FFFFFF),
+                                        modifier = Modifier.testTag("home_open_drawer_button")
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Slideshow,
-                                            contentDescription = "Buka Mode Slide",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                        Box(
+                                            modifier = Modifier.size(40.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Menu,
+                                                contentDescription = "Buka panel samping",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = Color(0x33FFFFFF)
+                                    ) {
                                         Text(
-                                            text = "Mode Slide",
+                                            text = SapuConstants.formatWitaClock(nowMillis),
                                             style = MaterialTheme.typography.labelSmall,
+                                            color = GoldAccent,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                         )
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Surface(
+                                        onClick = onEditProfile,
+                                        shape = CircleShape,
+                                        color = GoldAccent,
+                                        modifier = Modifier.testTag("home_edit_profile_button")
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.size(38.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Edit,
+                                                contentDescription = "Edit profil pengadu",
+                                                tint = EmeraldDeep,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = onOpenSlideGallery,
+                                        shape = RoundedCornerShape(50),
+                                        color = Color(0xCC06A77D),
+                                        modifier = Modifier.testTag("open_slide_gallery_button")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Slideshow,
+                                                contentDescription = "Buka Mode Slide",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Text(
+                                                text = "Slide",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -222,9 +272,9 @@ fun HomeDashboardScreen(
                             ) {
                                 TierBadge(tier = profile.tier)
                                 Text(
-                                    text = if (profile.gasUrl.isNotBlank()) "Server Terhubung" else "Mode Antrean Lokal",
+                                    text = "#NagekeoBersih",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (profile.gasUrl.isNotBlank()) MintHighlight else GoldAccent,
+                                    color = MintHighlight,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -592,13 +642,13 @@ private fun TierGuidanceCard(tier: ComplainantTier) {
                         listOf(
                             "Siapkan fotokopi/foto KTP (NIK) penanggung jawab rumah/usaha.",
                             "Catat alamat lengkap dan Kelurahan/Desa di Kabupaten Nagekeo.",
-                            "Cantumkan nomor HP/WhatsApp aktif untuk pencocokan otomatis di SAPU.",
+                            "Cantumkan nomor HP/WhatsApp aktif untuk pencocokan otomatis di LaporBersih.",
                             "Datangi Kantor Bidang PLP Kabupaten Nagekeo untuk penetapan tarif retribusi."
                         )
                     } else {
                         listOf(
                             "Pastikan nama lengkap & nomor HP sama dengan data saat pendaftaran.",
-                            "Sistem GAS otomatis membaca kolom Keterangan & Retribusi Untuk Tahun.",
+                            "Sistem otomatis membaca data status pembayaran retribusi Anda.",
                             "Setelah pembayaran dicatat petugas, status berubah otomatis menjadi 'lunas'."
                         )
                     }

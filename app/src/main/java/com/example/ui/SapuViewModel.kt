@@ -49,7 +49,8 @@ data class SapuUiState(
     val isTestingConnection: Boolean = false,
     val connectionStatusMessage: String? = null,
     val connectionOk: Boolean? = null,
-    val showSlideGalleryFromHome: Boolean = false
+    val showSlideGalleryFromHome: Boolean = false,
+    val showEditProfileDialog: Boolean = false
 )
 
 class SapuViewModel(
@@ -105,6 +106,10 @@ class SapuViewModel(
 
     fun openSlidePreview(open: Boolean) {
         _uiState.update { it.copy(showSlideGalleryFromHome = open) }
+    }
+
+    fun openEditProfile(open: Boolean) {
+        _uiState.update { it.copy(showEditProfileDialog = open) }
     }
 
     fun clearToast() {
@@ -179,7 +184,14 @@ class SapuViewModel(
                 tier = tier
             )
             _uiState.update {
-                it.copy(toastMessage = "Profil pengadu diperbarui")
+                it.copy(
+                    showEditProfileDialog = false,
+                    formState = it.formState.copy(
+                        kelurahan = kelurahan.trim(),
+                        alamatDetail = addressDetail.trim()
+                    ),
+                    toastMessage = "Profil pengadu diperbarui"
+                )
             }
         }
     }
@@ -202,7 +214,7 @@ class SapuViewModel(
             _uiState.update {
                 it.copy(
                     isTestingConnection = true,
-                    connectionStatusMessage = "Menghubungi server SAPU...",
+                    connectionStatusMessage = "Menghubungi server LaporBersih...",
                     connectionOk = null
                 )
             }
@@ -232,6 +244,7 @@ class SapuViewModel(
                 it.copy(
                     currentTab = MainTab.HOME,
                     selectedReportDetail = null,
+                    formState = ComplaintFormState(),
                     showSlideGalleryFromHome = false
                 )
             }
@@ -330,7 +343,7 @@ class SapuViewModel(
                 tier = profile.tier
             )
             val toast = when (outcome) {
-                is SubmitOutcome.SentToServer -> "Laporan berhasil terkirim ke server SAPU!"
+                is SubmitOutcome.SentToServer -> "Laporan berhasil terkirim ke server LaporBersih!"
                 is SubmitOutcome.SavedLocallyQueue -> "Tersimpan di antrean: ${outcome.message}"
             }
             _uiState.update {

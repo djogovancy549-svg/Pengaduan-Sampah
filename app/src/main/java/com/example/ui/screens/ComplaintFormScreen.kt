@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -118,18 +119,32 @@ fun ComplaintFormScreen(
         }
     }
 
-    // Fetch real device GPS location helper
+    // Fetch real fresh device GPS / Network location helper
     val triggerGpsFetch: () -> Unit = {
         scope.launch {
             onFetchingLocationChanged(true)
-            val data = LocationHelper.fetchBestLastKnownLocation(context)
+            val data = LocationHelper.fetchBestLocation(context)
             if (data != null) {
                 onCoordinatesUpdated(data.lat, data.lng, data.addressHint)
-                onShowMessage("Lokasi GPS berhasil diambil")
+                onShowMessage("Koordinat lokasi HP berhasil dicatat")
             } else {
                 onFetchingLocationChanged(false)
-                onShowMessage("Lokasi GPS belum tersedia. Anda dapat mengetik koordinat manual.")
+                onShowMessage("Lokasi GPS belum tersedia. Pastikan GPS aktif atau isi koordinat manual.")
             }
+        }
+    }
+
+    // Automatically capture the complainant phone's location when opening the form (if permitted)
+    LaunchedEffect(Unit) {
+        val hasCoords = formState.lat.isNotBlank() && formState.lng.isNotBlank()
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasCoords && (fineGranted || coarseGranted)) {
+            triggerGpsFetch()
         }
     }
 
@@ -187,11 +202,7 @@ fun ComplaintFormScreen(
                         color = tierStyle.onContainer
                     )
                     Text(
-                        text = if (profile.gasUrl.isBlank()) {
-                            "URL server GAS belum diisi: laporan akan masuk antrean perangkat dulu."
-                        } else {
-                            "Nama & HP akan diverifikasi otomatis oleh GAS ke sheet Wajib Retribusi."
-                        },
+                        text = "Nama, nomor HP, alamat, dan titik lokasi HP akan dicatat otomatis pada layanan kebersihan.",
                         style = MaterialTheme.typography.bodySmall,
                         color = tierStyle.onContainer.copy(alpha = 0.9f)
                     )
@@ -253,13 +264,20 @@ fun ComplaintFormScreen(
                         )
                     }
 
+                    val matchingKelurahan = remember(formState.kelurahan) {
+                        val q = formState.kelurahan.trim()
+                        val hits = if (q.isEmpty()) SapuConstants.KELURAHAN_NAGEKEO
+                        else SapuConstants.KELURAHAN_NAGEKEO.filter { it.contains(q, ignoreCase = true) }
+                        if (hits.isEmpty()) SapuConstants.KELURAHAN_NAGEKEO else hits
+                    }
+
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        SapuConstants.KELURAHAN_NAGEKEO.forEach { area ->
+                        matchingKelurahan.forEach { area ->
                             FilterChip(
-                                selected = formState.kelurahan == area,
+                                selected = formState.kelurahan.equals(area, ignoreCase = true),
                                 onClick = { onKelurahanChanged(area) },
                                 label = { Text(area, style = MaterialTheme.typography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -273,8 +291,9 @@ fun ComplaintFormScreen(
                     OutlinedTextField(
                         value = formState.kelurahan,
                         onValueChange = onKelurahanChanged,
-                        label = { Text("Kelurahan / Desa") },
+                        label = { Text("Kelurahan / Desa (Pilih atau Ketik Sendiri)") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("report_kelurahan_input")
                     )
@@ -282,11 +301,24 @@ fun ComplaintFormScreen(
                     OutlinedTextField(
                         value = formState.alamatDetail,
                         onValueChange = onAlamatChanged,
-                        label = { Text("Alamat / Patokan Lokasi") },
-                        placeholder = { Text("Contoh: Depan Pasar Danga, dekat pertigaan") },
+                        label = { Text("Alamat Lengkap / Patokan Lokasi") },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().testTag("report_address_input")
+                    )
+
+                    Text(
+                        text = if (formState.lat.isNotBlank() && formState.lng.isNotBlank()) {
+                            "Koordinat HP siap dicatat di admin: ${formState.lat}, ${formState.lng}"
+                        } else {
+                            "Ambil lokasi GPS agar titik koordinat HP tercatat akurat di admin."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (formState.lat.isNotBlank() && formState.lng.isNotBlank()) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
 
                     OutlinedButton(
@@ -331,7 +363,6 @@ fun ComplaintFormScreen(
                             value = formState.lat,
                             onValueChange = { onCoordinatesUpdated(it, formState.lng, null) },
                             label = { Text("Latitude") },
-                            placeholder = { Text("-8.7046") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             shape = RoundedCornerShape(12.dp),
@@ -341,7 +372,6 @@ fun ComplaintFormScreen(
                             value = formState.lng,
                             onValueChange = { onCoordinatesUpdated(formState.lat, it, null) },
                             label = { Text("Longitude") },
-                            placeholder = { Text("121.2823") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             shape = RoundedCornerShape(12.dp),
@@ -356,7 +386,6 @@ fun ComplaintFormScreen(
                 value = formState.deskripsi,
                 onValueChange = onDeskripsiChanged,
                 label = { Text("Uraian Pengaduan") },
-                placeholder = { Text("Jelaskan kondisi tumpukan sampah, perkiraan volume, dan apakah menghambat jalan/saluran...") },
                 leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
                 minLines = 4,
                 maxLines = 7,
@@ -501,7 +530,7 @@ fun ComplaintFormScreen(
                     Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (profile.gasUrl.isNotBlank()) "Kirim ke Server SAPU" else "Simpan ke Antrean Pengaduan",
+                        text = "Kirim Pengaduan Sekarang",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )

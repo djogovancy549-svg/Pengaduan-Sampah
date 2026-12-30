@@ -39,7 +39,7 @@ class UserPreferencesDataStore(private val context: Context) {
             addressDetail = prefs[Keys.ADDRESS_DETAIL] ?: "",
             nikOptional = prefs[Keys.NIK_OPTIONAL] ?: "",
             tier = ComplainantTier.fromGasCode(prefs[Keys.TIER]),
-            gasUrl = prefs[Keys.GAS_URL] ?: "",
+            gasUrl = com.example.util.SapuConstants.DEFAULT_GAS_URL,
             slideAutoMode = prefs[Keys.SLIDE_AUTO_MODE] ?: true,
             lastSlideIndex = prefs[Keys.LAST_SLIDE_INDEX] ?: 0
         )
@@ -86,6 +86,11 @@ class UserPreferencesDataStore(private val context: Context) {
     suspend fun logout() {
         context.sapuDataStore.edit { prefs ->
             prefs[Keys.IS_LOGGED_IN] = false
+            prefs[Keys.FULL_NAME] = ""
+            prefs[Keys.PHONE] = ""
+            prefs[Keys.KELURAHAN] = ""
+            prefs[Keys.ADDRESS_DETAIL] = ""
+            prefs[Keys.NIK_OPTIONAL] = ""
         }
     }
 }

@@ -25,7 +25,6 @@ import kotlin.math.sin
 private data class LeafParticle(
     val initialProgress: Float,
     val baseY: Float,
-    val cycles: Int,
     val sizeDp: Float,
     val swayAmpFraction: Float,
     val swayFreq: Int,
@@ -33,99 +32,107 @@ private data class LeafParticle(
     val baseRotationDeg: Float,
     val rotationSwingDeg: Float,
     val color: Color,
+    val veinColor: Color,
     val maxAlpha: Float,
     val variant: Int,
     val driftSlope: Float
 )
 
 /**
- * Silky-smooth 60fps wind-blown leaves overlay for the login slide screen.
+ * Calm, slow, silky-smooth wind-blown leaves overlay for the login slide screen.
  *
- * - Reads animation phase ONLY inside DrawScope (zero recompositions per frame).
- * - Uses integer cycles & integer harmonic frequencies for mathematically seamless looping.
- * - Pre-builds leaf Paths once via remember() (zero GC allocations during drawing).
- * - Subtle dark border & soft shadow pass keep leaves visible over both light and dark slides.
+ * Features a balanced mix of fresh green leaves and warm dry leaves gliding lazily
+ * on a gentle breeze with zero recomposition overhead and seamless infinite looping.
  */
 @Composable
 fun WindLeavesOverlay(
     modifier: Modifier = Modifier,
-    leafCount: Int = 14,
+    leafCount: Int = 6,
     alphaScale: Float = 1f,
-    durationMillis: Int = 19000
+    durationMillis: Int = 46000
 ) {
-    val palette = remember {
-        listOf(
-            Color(0xFF4AD66D), // Fresh bright green leaf
-            Color(0xFF06D6A0), // Vibrant mint-emerald leaf
-            Color(0xFF9EF01A), // Sunlit lime leaf
-            Color(0xFFFFD166), // Warm golden autumn-touch leaf
-            Color(0xFF2DC653), // Rich botanical green
-            Color(0xFF70E000)  // Crisp young leaf
-        )
-    }
-
     val particles = remember(leafCount) {
-        val seeds = listOf(
-            floatArrayOf(0.03f, 0.08f, 1f, 26f, 0.055f, 2f, 3f, -18f, 32f, 0.92f, 0f, 0.52f),
-            floatArrayOf(0.15f, 0.24f, 2f, 20f, 0.045f, 3f, 2f, 20f, 42f, 0.85f, 1f, 0.40f),
-            floatArrayOf(0.27f, 0.06f, 1f, 30f, 0.065f, 2f, 2f, 10f, 28f, 0.90f, 0f, 0.58f),
-            floatArrayOf(0.39f, 0.36f, 2f, 22f, 0.045f, 2f, 3f, -32f, 46f, 0.86f, 1f, 0.45f),
-            floatArrayOf(0.51f, 0.14f, 1f, 24f, 0.060f, 3f, 2f, 26f, 38f, 0.92f, 0f, 0.55f),
-            floatArrayOf(0.63f, 0.46f, 1f, 19f, 0.050f, 2f, 3f, -14f, 36f, 0.80f, 1f, 0.34f),
-            floatArrayOf(0.74f, 0.26f, 2f, 28f, 0.070f, 2f, 2f, 38f, 30f, 0.88f, 0f, 0.48f),
-            floatArrayOf(0.86f, 0.12f, 1f, 23f, 0.050f, 3f, 3f, -26f, 40f, 0.86f, 1f, 0.56f),
-            floatArrayOf(0.10f, 0.54f, 1f, 25f, 0.055f, 2f, 2f, 12f, 30f, 0.82f, 0f, 0.32f),
-            floatArrayOf(0.33f, 0.42f, 2f, 21f, 0.050f, 3f, 2f, -38f, 44f, 0.84f, 1f, 0.42f),
-            floatArrayOf(0.47f, 0.03f, 1f, 27f, 0.065f, 2f, 3f, 30f, 34f, 0.94f, 0f, 0.60f),
-            floatArrayOf(0.59f, 0.60f, 1f, 20f, 0.045f, 2f, 2f, -10f, 32f, 0.78f, 1f, 0.26f),
-            floatArrayOf(0.71f, 0.30f, 2f, 24f, 0.055f, 3f, 2f, 22f, 42f, 0.88f, 0f, 0.50f),
-            floatArrayOf(0.83f, 0.19f, 1f, 22f, 0.050f, 2f, 3f, -20f, 34f, 0.84f, 1f, 0.44f)
-        )
-        List(leafCount.coerceAtMost(seeds.size)) { i ->
-            val s = seeds[i]
+        // Balanced mix: 3 fresh green leaves + 3 warm dry leaves (daun kering)
+        val specs = listOf(
+            // Fresh sage green leaf
             LeafParticle(
-                initialProgress = s[0],
-                baseY = s[1],
-                cycles = s[2].toInt(),
-                sizeDp = s[3],
-                swayAmpFraction = s[4],
-                swayFreq = s[5].toInt(),
-                flutterFreq = s[6].toInt(),
-                baseRotationDeg = s[7],
-                rotationSwingDeg = s[8],
-                color = palette[i % palette.size],
-                maxAlpha = s[9],
-                variant = s[10].toInt(),
-                driftSlope = s[11]
+                initialProgress = 0.06f, baseY = 0.14f, sizeDp = 24f,
+                swayAmpFraction = 0.042f, swayFreq = 2, flutterFreq = 2,
+                baseRotationDeg = -18f, rotationSwingDeg = 22f,
+                color = Color(0xFF52B788), veinColor = Color(0xFF1B4332),
+                maxAlpha = 0.88f, variant = 0, driftSlope = 0.42f
+            ),
+            // Dry toasted amber leaf (daun kering)
+            LeafParticle(
+                initialProgress = 0.24f, baseY = 0.30f, sizeDp = 22f,
+                swayAmpFraction = 0.036f, swayFreq = 2, flutterFreq = 2,
+                baseRotationDeg = 24f, rotationSwingDeg = 26f,
+                color = Color(0xFFC98A4B), veinColor = Color(0xFF5C3415),
+                maxAlpha = 0.90f, variant = 1, driftSlope = 0.36f
+            ),
+            // Fresh mint-lime leaf
+            LeafParticle(
+                initialProgress = 0.42f, baseY = 0.08f, sizeDp = 26f,
+                swayAmpFraction = 0.048f, swayFreq = 2, flutterFreq = 2,
+                baseRotationDeg = 12f, rotationSwingDeg = 20f,
+                color = Color(0xFF74C69D), veinColor = Color(0xFF1D4E3B),
+                maxAlpha = 0.84f, variant = 0, driftSlope = 0.48f
+            ),
+            // Dry golden-straw leaf (daun kering)
+            LeafParticle(
+                initialProgress = 0.60f, baseY = 0.42f, sizeDp = 20f,
+                swayAmpFraction = 0.034f, swayFreq = 2, flutterFreq = 2,
+                baseRotationDeg = -28f, rotationSwingDeg = 24f,
+                color = Color(0xFFE2B46D), veinColor = Color(0xFF6B441C),
+                maxAlpha = 0.86f, variant = 1, driftSlope = 0.30f
+            ),
+            // Dry warm brown leaf (daun kering)
+            LeafParticle(
+                initialProgress = 0.77f, baseY = 0.22f, sizeDp = 25f,
+                swayAmpFraction = 0.040f, swayFreq = 2, flutterFreq = 2,
+                baseRotationDeg = 16f, rotationSwingDeg = 22f,
+                color = Color(0xFFB07D4F), veinColor = Color(0xFF4E2E14),
+                maxAlpha = 0.90f, variant = 0, driftSlope = 0.40f
+            ),
+            // Fresh olive-green leaf
+            LeafParticle(
+                initialProgress = 0.91f, baseY = 0.34f, sizeDp = 19f,
+                swayAmpFraction = 0.035f, swayFreq = 2, flutterFreq = 2,
+                baseRotationDeg = -14f, rotationSwingDeg = 20f,
+                color = Color(0xFF95C15E), veinColor = Color(0xFF2F4A17),
+                maxAlpha = 0.82f, variant = 1, driftSlope = 0.34f
             )
-        }
+        )
+        specs.take(leafCount.coerceIn(1, specs.size))
     }
 
     val geometry = remember {
         val pathA = Path().apply {
+            // Fuller botanical leaf
             moveTo(-1.0f, 0.0f)
-            cubicTo(-0.55f, -0.78f, 0.45f, -0.72f, 1.0f, 0.0f)
-            cubicTo(0.45f, 0.72f, -0.55f, 0.78f, -1.0f, 0.0f)
+            cubicTo(-0.55f, -0.76f, 0.45f, -0.70f, 1.0f, 0.0f)
+            cubicTo(0.45f, 0.70f, -0.55f, 0.76f, -1.0f, 0.0f)
             close()
         }
         val veinA = Path().apply {
             moveTo(-1.18f, 0.02f)
-            quadraticTo(-0.1f, -0.06f, 0.88f, 0.0f)
+            quadraticTo(-0.1f, -0.05f, 0.88f, 0.0f)
         }
         val pathB = Path().apply {
-            moveTo(-1.15f, 0.0f)
-            cubicTo(-0.45f, -0.50f, 0.55f, -0.44f, 1.15f, 0.0f)
-            cubicTo(0.55f, 0.44f, -0.45f, 0.50f, -1.15f, 0.0f)
+            // Slender slightly curled dry/breeze leaf
+            moveTo(-1.15f, 0.04f)
+            cubicTo(-0.45f, -0.52f, 0.50f, -0.40f, 1.15f, -0.04f)
+            cubicTo(0.55f, 0.44f, -0.40f, 0.50f, -1.15f, 0.04f)
             close()
         }
         val veinB = Path().apply {
-            moveTo(-1.28f, 0.0f)
-            quadraticTo(0.0f, -0.04f, 0.98f, 0.0f)
+            moveTo(-1.26f, 0.05f)
+            quadraticTo(0.0f, -0.05f, 0.96f, -0.03f)
         }
         LeafGeometry(pathA, veinA, pathB, veinB)
     }
 
-    val transition = rememberInfiniteTransition(label = "wind_leaves_transition")
+    val transition = rememberInfiniteTransition(label = "gentle_wind_leaves")
     val phase = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -133,7 +140,7 @@ fun WindLeavesOverlay(
             animation = tween(durationMillis = durationMillis, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "wind_leaves_phase"
+        label = "gentle_wind_phase"
     )
 
     Canvas(modifier = modifier.clipToBounds()) {
@@ -144,58 +151,58 @@ fun WindLeavesOverlay(
         val globalPhase = phase.value
         val twoPi = (2.0 * PI).toFloat()
 
-        // Soft breeze streaks sweeping diagonally
-        for (r in 0..2) {
-            val rp = (globalPhase * (r + 1) + r * 0.33f) % 1f
-            val ribbonX = -w * 0.35f + rp * (w * 1.7f)
-            val ribbonY = h * (0.18f + r * 0.22f) + sin(rp * twoPi) * h * 0.04f
-            val fade = sin(rp * PI.toFloat()).coerceIn(0f, 1f) * 0.14f * alphaScale
-            if (fade > 0.008f) {
-                val p1 = Offset(ribbonX - w * 0.18f, ribbonY - 10f)
-                val p2 = Offset(ribbonX, ribbonY + 14f)
-                val p3 = Offset(ribbonX + w * 0.18f, ribbonY - 6f)
-                drawLine(
-                    color = Color.White.copy(alpha = fade),
-                    start = p1,
-                    end = p2,
-                    strokeWidth = 3.0f,
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = fade * 0.6f),
-                    start = p2,
-                    end = p3,
-                    strokeWidth = 2.0f,
-                    cap = StrokeCap.Round
-                )
-            }
+        // One ultra-soft gentle breeze line drifting lazily
+        val rp = (globalPhase + 0.25f) % 1f
+        val ribbonX = -w * 0.3f + rp * (w * 1.6f)
+        val ribbonY = h * 0.28f + sin(rp * twoPi) * h * 0.03f
+        val ribbonFade = sin(rp * PI.toFloat()).coerceIn(0f, 1f) * 0.08f * alphaScale
+        if (ribbonFade > 0.008f) {
+            val p1 = Offset(ribbonX - w * 0.20f, ribbonY - 6f)
+            val p2 = Offset(ribbonX, ribbonY + 10f)
+            val p3 = Offset(ribbonX + w * 0.18f, ribbonY - 4f)
+            drawLine(
+                color = Color.White.copy(alpha = ribbonFade),
+                start = p1,
+                end = p2,
+                strokeWidth = 2.2f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color.White.copy(alpha = ribbonFade * 0.55f),
+                start = p2,
+                end = p3,
+                strokeWidth = 1.5f,
+                cap = StrokeCap.Round
+            )
         }
 
+        // Single-cycle smooth glide for every leaf (zero sudden jumps!)
         particles.forEach { leaf ->
-            val t = (leaf.initialProgress + globalPhase * leaf.cycles) % 1f
+            val t = (leaf.initialProgress + globalPhase) % 1f
 
             val x = -w * 0.14f + t * (w * 1.28f)
             val sway = sin(t * twoPi * leaf.swayFreq) * (h * leaf.swayAmpFraction)
-            val secondarySway = cos(t * twoPi * (leaf.swayFreq + 1)) * (h * 0.015f)
-            val y = leaf.baseY * h + t * h * leaf.driftSlope + sway + secondarySway
+            val gentleBob = cos(t * twoPi) * (h * 0.012f)
+            val y = leaf.baseY * h + t * h * leaf.driftSlope + sway + gentleBob
 
             val edgeFade = when {
-                t < 0.08f -> t / 0.08f
-                t > 0.90f -> (1f - t) / 0.10f
+                t < 0.12f -> t / 0.12f
+                t > 0.86f -> (1f - t) / 0.14f
                 else -> 1f
             }.coerceIn(0f, 1f)
 
             val alpha = (leaf.maxAlpha * edgeFade * alphaScale).coerceIn(0f, 1f)
             if (alpha <= 0.01f) return@forEach
 
-            val flutter = 0.45f + 0.55f * ((cos(t * twoPi * leaf.flutterFreq) + 1f) * 0.5f)
+            // Very soft slow tumble
+            val flutter = 0.58f + 0.42f * ((cos(t * twoPi * leaf.flutterFreq) + 1f) * 0.5f)
             val rotation = leaf.baseRotationDeg + sin(t * twoPi * leaf.swayFreq) * leaf.rotationSwingDeg
-            val radiusPx = leaf.sizeDp.dp.toPx() * 0.66f
+            val radiusPx = leaf.sizeDp.dp.toPx() * 0.62f
 
             val bodyPath = if (leaf.variant == 0) geometry.pathA else geometry.pathB
             val veinPath = if (leaf.variant == 0) geometry.veinA else geometry.veinB
 
-            // Soft shadow leaf for crisp visibility on light & dark slides
+            // Soft shadow pass
             withTransform({
                 translate(left = x + 3f, top = y + 5f)
                 rotate(degrees = rotation)
@@ -203,11 +210,11 @@ fun WindLeavesOverlay(
             }) {
                 drawPath(
                     path = bodyPath,
-                    color = Color(0xFF06211C).copy(alpha = alpha * 0.25f)
+                    color = Color(0xFF06211C).copy(alpha = alpha * 0.22f)
                 )
             }
 
-            // Main botanical leaf with delicate dark outline & vein
+            // Leaf fill, gentle outline, and central vein
             withTransform({
                 translate(left = x, top = y)
                 rotate(degrees = rotation)
@@ -219,13 +226,13 @@ fun WindLeavesOverlay(
                 )
                 drawPath(
                     path = bodyPath,
-                    color = Color(0xFF0A332A).copy(alpha = alpha * 0.45f),
-                    style = Stroke(width = 0.08f, cap = StrokeCap.Round)
+                    color = leaf.veinColor.copy(alpha = alpha * 0.40f),
+                    style = Stroke(width = 0.07f, cap = StrokeCap.Round)
                 )
                 drawPath(
                     path = veinPath,
-                    color = Color(0xFF07231E).copy(alpha = alpha * 0.48f),
-                    style = Stroke(width = 0.10f, cap = StrokeCap.Round)
+                    color = leaf.veinColor.copy(alpha = alpha * 0.52f),
+                    style = Stroke(width = 0.09f, cap = StrokeCap.Round)
                 )
             }
         }

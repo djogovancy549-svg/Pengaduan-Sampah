@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,19 +20,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,24 +43,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.model.ComplainantTier
 import com.example.model.UserProfile
 import com.example.ui.components.style
 import com.example.ui.theme.EmeraldPrimary
-import com.example.ui.theme.MintContainer
-import com.example.ui.theme.OnMintContainer
+import com.example.util.SapuConstants
 
 @Composable
 fun SettingsAccountScreen(
     profile: UserProfile,
-    isTestingConnection: Boolean,
-    connectionMessage: String?,
-    connectionOk: Boolean?,
     onSaveProfile: (
         fullName: String,
         phone: String,
@@ -72,8 +66,6 @@ fun SettingsAccountScreen(
         nikOptional: String,
         tier: ComplainantTier
     ) -> Unit,
-    onSaveGasUrl: (String) -> Unit,
-    onTestGasConnection: (String) -> Unit,
     onToggleAutoSlide: (Boolean) -> Unit,
     onOpenSlideGallery: () -> Unit,
     onLogout: () -> Unit,
@@ -85,7 +77,7 @@ fun SettingsAccountScreen(
     var addressDetail by remember(profile.addressDetail) { mutableStateOf(profile.addressDetail) }
     var nikOptional by remember(profile.nikOptional) { mutableStateOf(profile.nikOptional) }
     var selectedTier by remember(profile.tier) { mutableStateOf(profile.tier) }
-    var gasUrl by remember(profile.gasUrl) { mutableStateOf(profile.gasUrl) }
+    var formError by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -96,7 +88,7 @@ fun SettingsAccountScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Citizen Identity Card
+            // Citizen Identity Card (editable!)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -137,8 +129,9 @@ fun SettingsAccountScreen(
                                     text = tier.shortLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
                                     color = if (active) style.onContainer else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
                                 )
                             }
                         }
@@ -146,15 +139,22 @@ fun SettingsAccountScreen(
 
                     OutlinedTextField(
                         value = fullName,
-                        onValueChange = { fullName = it },
+                        onValueChange = {
+                            fullName = it
+                            formError = null
+                        },
                         label = { Text("Nama Lengkap") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = phone,
-                        onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' } },
+                        onValueChange = {
+                            phone = it.filter { ch -> ch.isDigit() || ch == '+' }
+                            formError = null
+                        },
                         label = { Text("Nomor HP / WhatsApp") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -163,33 +163,85 @@ fun SettingsAccountScreen(
                     )
                     OutlinedTextField(
                         value = kelurahan,
-                        onValueChange = { kelurahan = it },
-                        label = { Text("Kelurahan / Desa") },
+                        onValueChange = {
+                            kelurahan = it
+                            formError = null
+                        },
+                        label = { Text("Kelurahan / Desa (Pilih atau Ketik)") },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = addressDetail,
-                        onValueChange = { addressDetail = it },
-                        label = { Text("Alamat Detail / RT-RW") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = nikOptional,
-                        onValueChange = { nikOptional = it.filter { ch -> ch.isDigit() }.take(16) },
-                        label = { Text("NIK / ID Wajib (Opsional)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    val filteredAreas = remember(kelurahan) {
+                        val q = kelurahan.trim()
+                        val matches = if (q.isEmpty()) SapuConstants.KELURAHAN_NAGEKEO
+                        else SapuConstants.KELURAHAN_NAGEKEO.filter { it.contains(q, ignoreCase = true) }
+                        if (matches.isEmpty()) SapuConstants.KELURAHAN_NAGEKEO.take(12)
+                        else matches.take(16)
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        filteredAreas.forEach { area ->
+                            FilterChip(
+                                selected = kelurahan.equals(area, ignoreCase = true),
+                                onClick = { kelurahan = area },
+                                label = { Text(area, style = MaterialTheme.typography.labelSmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = addressDetail,
+                        onValueChange = { addressDetail = it },
+                        label = { Text("Alamat Lengkap / Jalan / RT-RW") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (selectedTier != ComplainantTier.BELUM_TERDAFTAR) {
+                        OutlinedTextField(
+                            value = nikOptional,
+                            onValueChange = { nikOptional = it.filter { ch -> ch.isDigit() }.take(16) },
+                            label = { Text("NIK / ID Wajib (Opsional)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    if (formError != null) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = formError.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+
                     Button(
                         onClick = {
-                            onSaveProfile(fullName, phone, kelurahan, addressDetail, nikOptional, selectedTier)
+                            when {
+                                fullName.trim().length < 2 -> formError = "Nama lengkap minimal 2 karakter."
+                                !SapuConstants.isValidIndonesianPhone(phone) -> formError = "Masukkan nomor HP yang valid (9–15 digit)."
+                                kelurahan.isBlank() -> formError = "Kelurahan / Desa wajib diisi."
+                                else -> onSaveProfile(fullName, phone, kelurahan, addressDetail, nikOptional, selectedTier)
+                            }
                         },
                         modifier = Modifier.fillMaxWidth().height(48.dp).testTag("save_profile_button"),
                         shape = RoundedCornerShape(12.dp),
@@ -198,130 +250,6 @@ fun SettingsAccountScreen(
                         Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Simpan Profil")
-                    }
-                }
-            }
-
-            // Google Apps Script Backend Configuration Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Text(
-                            text = "Koneksi Backend Apps Script (GAS)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Text(
-                        text = "Tempel URL Web App deployment (/exec) dari skrip SAPU Anda. Aplikasi mengirim POST form-urlencoded dengan action=lapor ke endpoint ini.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    OutlinedTextField(
-                        value = gasUrl,
-                        onValueChange = { gasUrl = it },
-                        label = { Text("URL Google Apps Script (/exec)") },
-                        placeholder = { Text("https://script.google.com/macros/s/.../exec") },
-                        leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("gas_url_input")
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { onSaveGasUrl(gasUrl) },
-                            modifier = Modifier.weight(1f).height(48.dp).testTag("save_gas_url_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                        ) {
-                            Text("Simpan URL")
-                        }
-                        OutlinedButton(
-                            onClick = { onTestGasConnection(gasUrl) },
-                            enabled = !isTestingConnection && gasUrl.isNotBlank(),
-                            modifier = Modifier.weight(1f).height(48.dp).testTag("test_gas_connection_button"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            if (isTestingConnection) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text("Tes Koneksi")
-                            }
-                        }
-                    }
-
-                    if (!connectionMessage.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = when (connectionOk) {
-                                true -> MintContainer
-                                false -> MaterialTheme.colorScheme.errorContainer
-                                null -> MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (connectionOk != null) {
-                                    Icon(
-                                        imageVector = if (connectionOk) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = if (connectionOk) OnMintContainer else MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Text(
-                                    text = connectionMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = when (connectionOk) {
-                                        true -> OnMintContainer
-                                        false -> MaterialTheme.colorScheme.onErrorContainer
-                                        null -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                Icons.Rounded.Security,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "API_KEY, ADMIN_USER, dan ADMIN_PASS tetap aman di Cloudflare Worker JS khusus admin dan tidak disimpan di aplikasi warga.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
             }

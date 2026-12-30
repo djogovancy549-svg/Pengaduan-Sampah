@@ -136,7 +136,7 @@ fun LoginSlideScreen(
     var fullName by remember(existingProfile.fullName) { mutableStateOf(existingProfile.fullName) }
     var phone by remember(existingProfile.phone) { mutableStateOf(existingProfile.phone) }
     var kelurahan by remember(existingProfile.kelurahan) {
-        mutableStateOf(existingProfile.kelurahan.ifBlank { "Danga" })
+        mutableStateOf(existingProfile.kelurahan)
     }
     var addressDetail by remember(existingProfile.addressDetail) { mutableStateOf(existingProfile.addressDetail) }
     var nikOptional by remember(existingProfile.nikOptional) { mutableStateOf(existingProfile.nikOptional) }
@@ -231,12 +231,12 @@ fun LoginSlideScreen(
             }
         }
 
-        // Smooth wind-blown leaves drifting across the 4 login slide backgrounds
+        // Smooth, slow wind-blown fresh & dry leaves drifting across the 4 login slide backgrounds
         WindLeavesOverlay(
             modifier = Modifier.fillMaxSize(),
-            leafCount = 14,
-            alphaScale = 0.95f,
-            durationMillis = 19000
+            leafCount = 6,
+            alphaScale = 0.92f,
+            durationMillis = 46000
         )
 
         // Foreground content aligned safely inside system bars
@@ -274,13 +274,13 @@ fun LoginSlideScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Recycling,
-                                contentDescription = "Logo Pengaduan Layanan Sampah",
+                                contentDescription = "Logo LaporBersih Nagekeo",
                                 tint = EmeraldDeep,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         Text(
-                            text = "Pengaduan Sampah",
+                            text = "LaporBersih",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,
@@ -529,13 +529,13 @@ fun LoginSlideScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Pengaduan Layanan Sampah",
+                                    text = "LaporBersih Nagekeo",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Bidang PLP • Kabupaten Nagekeo",
+                                    text = "#NagekeoBersih • Bidang PLP",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -639,7 +639,6 @@ fun LoginSlideScreen(
                                         formError = null
                                     },
                                     label = { Text("Nama Lengkap") },
-                                    placeholder = { Text("Sesuai data Wajib Retribusi") },
                                     leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
@@ -658,7 +657,6 @@ fun LoginSlideScreen(
                                         formError = null
                                     },
                                     label = { Text("Nomor HP / WhatsApp") },
-                                    placeholder = { Text("Contoh: 081234567890") },
                                     leadingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -670,30 +668,42 @@ fun LoginSlideScreen(
                                     )
                                 )
 
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.LocationOn,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp)
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedTextField(
+                                        value = kelurahan,
+                                        onValueChange = {
+                                            kelurahan = it
+                                            formError = null
+                                        },
+                                        label = { Text("Kelurahan / Desa") },
+                                        leadingIcon = {
+                                            Icon(Icons.Rounded.LocationOn, contentDescription = null)
+                                        },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.fillMaxWidth().testTag("login_kelurahan_input"),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = EmeraldPrimary,
+                                            focusedLabelColor = EmeraldPrimary
                                         )
-                                        Text(
-                                            text = "Kelurahan / Desa: $kelurahan",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                    )
+                                    val filteredAreas = remember(kelurahan) {
+                                        val q = kelurahan.trim()
+                                        val matches = if (q.isEmpty()) SapuConstants.KELURAHAN_NAGEKEO
+                                        else SapuConstants.KELURAHAN_NAGEKEO.filter {
+                                            it.contains(q, ignoreCase = true)
+                                        }
+                                        if (matches.isEmpty()) SapuConstants.KELURAHAN_NAGEKEO.take(12)
+                                        else matches.take(16)
                                     }
                                     Row(
                                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        SapuConstants.KELURAHAN_NAGEKEO.take(8).forEach { area ->
+                                        filteredAreas.forEach { area ->
                                             FilterChip(
-                                                selected = kelurahan == area,
+                                                selected = kelurahan.equals(area, ignoreCase = true),
                                                 onClick = { kelurahan = area },
                                                 label = { Text(area, style = MaterialTheme.typography.labelSmall) },
                                                 colors = FilterChipDefaults.filterChipColors(
@@ -703,6 +713,19 @@ fun LoginSlideScreen(
                                             )
                                         }
                                     }
+                                    OutlinedTextField(
+                                        value = addressDetail,
+                                        onValueChange = { addressDetail = it },
+                                        label = { Text("Alamat Lengkap / Jalan / RT-RW (Opsional)") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.fillMaxWidth().testTag("login_address_input"),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = EmeraldPrimary,
+                                            focusedLabelColor = EmeraldPrimary
+                                        )
+                                    )
                                 }
 
                                 if (selectedTier != ComplainantTier.BELUM_TERDAFTAR) {

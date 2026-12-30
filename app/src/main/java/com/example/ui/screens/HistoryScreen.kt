@@ -390,7 +390,7 @@ fun ReportDetailScreen(
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Kirim Ulang ke Server SAPU")
+                    Text("Kirim Ulang ke Server LaporBersih")
                 }
             }
 

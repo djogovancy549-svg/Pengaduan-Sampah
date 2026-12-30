@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Pengaduan Layanan Sampah"
+rootProject.name = "LaporBersih Nagekeo"
 
 include(":app")
