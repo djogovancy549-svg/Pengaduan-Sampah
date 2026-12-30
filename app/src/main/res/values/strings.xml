@@ -1,0 +1,63 @@
+<resources>
+    <string name="app_name">Pengaduan Layanan Sampah</string>
+    <string name="app_subtitle">Bidang PLP • Kabupaten Nagekeo</string>
+    <string name="app_tagline">Layanan Pengaduan Persampahan Warga</string>
+
+    <!-- Slide Onboarding Content -->
+    <string name="slide_1_title">Setiap Laporan Adalah Amanah</string>
+    <string name="slide_1_body">Di balik setiap aduan ada warga yang menunggu lingkungannya bersih. Mari jaga Nagekeo bersama Bidang PLP.</string>
+    <string name="slide_2_title">Pahlawan Kebersihan Dimulai Dari Kita</string>
+    <string name="slide_2_body">Armada dan petugas siap bergerak. Kirim lokasi akurat beserta foto agar sampah segera terangkut.</string>
+    <string name="slide_3_title">Jaga Alam Kita Dengan Baik</string>
+    <string name="slide_3_body">Buang dan pilah sampah pada tempatnya. Kebersihan kota lahir dari kepedulian setiap keluarga.</string>
+    <string name="slide_4_title">Data Tertib, Kota Makin Bersih</string>
+    <string name="slide_4_body">Tersedia jalur layanan sesuai status wajib retribusi: Sudah Bayar, Belum Bayar, dan Belum Terdaftar.</string>
+
+    <!-- Actions & Navigation -->
+    <string name="action_enter_app">Masuk ke Aplikasi</string>
+    <string name="action_skip_slides">Lewati</string>
+    <string name="action_next_slide">Lanjut</string>
+    <string name="action_slide_mode">Mode Slide</string>
+    <string name="action_submit_report">Kirim Pengaduan</string>
+    <string name="action_save_draft">Simpan ke Antrean</string>
+    <string name="action_take_photo">Kamera</string>
+    <string name="action_pick_photo">Galeri</string>
+    <string name="action_remove_photo">Hapus Foto</string>
+    <string name="action_get_gps">Ambil Lokasi GPS</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_resend">Kirim Ulang</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_logout">Ganti Akun / Tipe</string>
+
+    <!-- Tabs -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_report">Lapor</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_settings">Akun</string>
+
+    <!-- Tiers -->
+    <string name="tier_lunas_label">Sudah Bayar</string>
+    <string name="tier_lunas_full">Terdaftar &amp; Sudah Bayar Retribusi</string>
+    <string name="tier_lunas_desc">Prioritas layanan pengangkutan reguler dan tindak lanjut aduan cepat.</string>
+
+    <string name="tier_belum_label">Belum Bayar</string>
+    <string name="tier_belum_full">Terdaftar &amp; Belum Membayar</string>
+    <string name="tier_belum_desc">Aduan tetap diterima dan dicatat. Mohon selesaikan retribusi bulan berjalan.</string>
+
+    <string name="tier_tidak_label">Belum Terdaftar</string>
+    <string name="tier_tidak_full">Warga Belum Terdaftar</string>
+    <string name="tier_tidak_desc">Tetap dapat melapor sampah umum. Tersedia panduan daftar Wajib Retribusi.</string>
+
+    <!-- Validation & Feedback -->
+    <string name="error_name_required">Nama lengkap wajib diisi.</string>
+    <string name="error_phone_invalid">Masukkan nomor HP yang valid (contoh: 0812xxxx).</string>
+    <string name="error_address_required">Alamat / Kelurahan wajib diisi.</string>
+    <string name="error_report_required">Uraian pengaduan minimal 10 karakter.</string>
+    <string name="error_gas_url_missing">URL Google Apps Script belum diatur. Laporan disimpan di antrean perangkat.</string>
+    <string name="status_sent">Terkirim ke Server</string>
+    <string name="status_pending">Menunggu Kirim</string>
+    <string name="status_failed">Gagal Kirim</string>
+    <string name="status_waiting_pickup">Belum Diangkut</string>
+</resources>

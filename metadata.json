@@ -1,0 +1,6 @@
+{
+  "name": "Pengaduan Layanan Sampah",
+  "description": "Aplikasi pengaduan layanan sampah warga Kabupaten Nagekeo untuk tiga tipe pengadu: terdaftar sudah bayar, terdaftar belum bayar, dan belum terdaftar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

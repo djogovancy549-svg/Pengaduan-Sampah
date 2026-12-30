@@ -1,0 +1,266 @@
+// Variabel Worker (Settings > Variables and Secrets): GAS_URL, API_KEY, ADMIN_USER, ADMIN_PASS
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!env.ADMIN_USER || !env.ADMIN_PASS || !env.API_KEY) return new Response('Variabel Worker belum lengkap', { status: 500 });
+
+    if (url.pathname === '/login' && req.method === 'POST') {
+      if (req.headers.get('Origin') !== url.origin) return new Response('Ditolak', { status: 403 });
+      const f = await req.formData();
+      if (f.get('user') !== env.ADMIN_USER || f.get('pass') !== env.ADMIN_PASS) {
+        await new Promise(r => setTimeout(r, 1500));
+        return halaman(LOGIN.replace('<!--pesan-->', '<p class="salah" role="alert">Nama pengguna atau kata sandi salah.</p>'), 401);
+      }
+      const exp = String(Date.now() + 8 * 3600000);
+      return pindah('sapu=' + exp + '.' + await ttd(exp, env) + '; Max-Age=28800');
+    }
+    if (url.pathname === '/logout') return pindah('sapu=; Max-Age=0');
+
+    const [, exp, sig] = (req.headers.get('Cookie') || '').match(/(?:^|; )sapu=(\d+)\.([a-f0-9]+)/) || [];
+    const sah = exp > Date.now() && sig === await ttd(exp, env);
+    if (!sah) return url.pathname === '/api' ? new Response('{"error":"Sesi habis"}', { status: 401 }) : halaman(LOGIN);
+
+    if (url.pathname === '/api') {
+      let p = { action: 'data', bulan: url.searchParams.get('bulan') || '' };
+      if (req.method === 'POST') {
+        if (req.headers.get('Origin') !== url.origin) return new Response('Ditolak', { status: 403 });
+        p = Object.fromEntries(await req.formData());
+        if (!['selesai', 'hapus'].includes(p.action)) return new Response('Ditolak', { status: 400 });
+      }
+      const r = await fetch(env.GAS_URL, { method: 'POST', body: new URLSearchParams({ ...p, key: env.API_KEY }) });
+      return new Response(r.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+    return halaman(HTML);
+  }
+};
+
+const halaman = (isi, status = 200) => new Response(isi, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+const pindah = c => new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': c + '; Path=/; HttpOnly; Secure; SameSite=Strict' } });
+
+// Tanda tangan sesi (HMAC), berlaku 8 jam
+async function ttd(teks, env) {
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', enc.encode(env.ADMIN_USER + ':' + env.ADMIN_PASS + ':' + env.API_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(teks)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+const LOGIN = String.raw`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk - SAPU Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-columns:1.4fr 1fr;font:15px 'Plus Jakarta Sans',sans-serif;background:#fff;color:#12302b}
+.kiri{position:relative;background:#0b3d35;min-height:320px;color:#fff}
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.2s;display:flex;flex-direction:column;justify-content:end;padding:8% 8% 72px}
+.slide.on{opacity:1}.slide h2{font-size:clamp(22px,3vw,38px);margin:0 0 10px;line-height:1.2}.slide p{margin:0;max-width:52ch;line-height:1.6}
+.titik{position:absolute;left:8%;bottom:32px;display:flex;gap:8px}.titik button{width:28px;height:6px;border:0;border-radius:4px;background:#ffffff66;cursor:pointer;padding:0}.titik button.on{background:#ffd166}
+.kanan{display:flex;align-items:center;justify-content:center;padding:32px 20px}
+form{width:100%;max-width:340px}.logo{font-size:30px;color:#fff;background:#06a77d;border-radius:14px;padding:10px 14px}
+h1{font-size:24px;margin:24px 0 4px}label{display:block;font-weight:600;margin:16px 0 6px}
+input{width:100%;font:inherit;padding:12px;border:1px solid #b9cfc9;border-radius:10px}input:focus{outline:3px solid #06a77d55;border-color:#06a77d}
+.lihat{display:flex;gap:8px;align-items:center;font-weight:400}.lihat input{width:auto}
+.masuk{width:100%;margin-top:20px;padding:13px;border:0;border-radius:10px;background:#0b3d35;color:#fff;font:600 15px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.salah{color:#c1121f;background:#fdecee;padding:10px;border-radius:8px}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}}
+@media(prefers-reduced-motion:reduce){.slide{transition:none}}
+</style></head><body>
+<section class="kiri" id="kiri"><div class="titik" id="titik"></div></section>
+<section class="kanan"><form method="post" action="/login">
+<i class="bi bi-recycle logo"></i>
+<h1>Masuk ke SAPU Admin</h1><div>Bidang PLP, Kabupaten Nagekeo</div>
+<!--pesan-->
+<label for="u">Nama pengguna</label><input id="u" name="user" autocomplete="username" required>
+<label for="s">Kata sandi</label><input id="s" name="pass" type="password" autocomplete="current-password" required>
+<label class="lihat"><input type="checkbox" onchange="document.getElementById('s').type=this.checked?'text':'password'"> Tampilkan kata sandi</label>
+<button class="masuk"><i class="bi bi-box-arrow-in-right"></i> Masuk</button>
+</form></section>
+<script>
+var S=[['1532996122724-e3c354a0b15b','Setiap laporan adalah amanah','Di balik setiap aduan ada warga yang menunggu lingkungannya bersih. Tugas kita mencatat, menindaklanjuti, dan memastikan tidak ada yang terlewat.'],
+['1611284446314-60a58ac0deb9','Data tertib, keputusan tepat','Produksi sampah dan retribusi yang tercatat rapi membantu kita mengatur armada, petugas, dan jadwal angkut dengan lebih baik.'],
+['1618477461853-cf6ed80faba5','Melayani dengan cepat dan adil','Kebersihan kota lahir dari kerja bersama. Pengelola yang sigap dan terbuka menumbuhkan kepercayaan warga.']];
+var kiri=document.getElementById('kiri'),titik=document.getElementById('titik'),n=0,jam;
+S.forEach(function(x,i){var d=document.createElement('div');d.className='slide';d.style.backgroundImage='linear-gradient(rgba(6,45,38,.25),rgba(6,45,38,.92)),url(https://images.unsplash.com/photo-'+x[0]+'?w=1400&q=70)';d.innerHTML='<h2>'+x[1]+'</h2><p>'+x[2]+'</p>';kiri.insertBefore(d,titik);
+var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Slide '+(i+1));b.onclick=function(){ke(i)};titik.appendChild(b)});
+function ke(i){n=i;var s=document.querySelectorAll('.slide');for(var k=0;k<s.length;k++){s[k].classList.toggle('on',k===i);titik.children[k].classList.toggle('on',k===i)}clearInterval(jam);jam=setInterval(function(){ke((n+1)%S.length)},6000)}
+ke(0);
+</script></body></html>`;
+
+const HTML = String.raw`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAPU Admin - PLP Nagekeo</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f2;color:#12302b;font:14px 'Plus Jakarta Sans',sans-serif}
+main{max-width:1200px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#0b3d35;color:#fff;padding:12px 20px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 12px}
+button,select{font:inherit;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;background:#fff;color:#12302b}
+.jalan{background:#082c26;color:#fff;overflow:hidden;white-space:nowrap;padding:9px}
+.jalan span{display:inline-block}#info{padding-left:100%;animation:j 45s linear infinite;font-weight:600}#info i{margin:0 6px 0 28px;font-size:16px}
+@keyframes j{to{transform:translateX(-100%)}}
+.tv{margin-top:14px;background:#0a0f0e;border:8px solid #17211f;border-radius:20px;box-shadow:0 18px 40px #0b3d3540;color:#fff;overflow:hidden}
+.tvbar{display:flex;gap:12px;align-items:center;padding:8px 14px}.tvbar b{flex:1}.live{background:#e63946;border-radius:5px;padding:2px 9px;font-size:12px;font-weight:800}.tvbar button{background:#26332f;color:#fff;padding:5px 10px}
+.banner{position:relative;height:370px}.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s;display:flex;flex-direction:column;justify-content:center;padding:20px 6%;overflow:hidden}
+.slide.on{opacity:1;visibility:visible}.slide h3{margin:0 0 16px;font-size:clamp(18px,2.6vw,30px)}.slide h3 i{color:#ffd166;margin-right:8px}
+.angka{display:flex;gap:14px}.angka div{flex:1;min-width:0;background:#ffffff1c;border-bottom:5px solid var(--w);border-radius:12px;padding:16px}.angka b{display:block;font-size:clamp(24px,5vw,58px);line-height:1.15}
+.baris{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:12px;align-items:center;margin:6px 0;font-weight:600}.baris .bar{height:14px}
+.slide{justify-content:flex-end;align-items:flex-start;padding:14px 20px;text-shadow:0 1px 4px #000}
+.slide h3{margin:0 0 8px;font-size:clamp(15px,1.5vw,21px)}.slide p{margin:2px 0}.angka{flex-wrap:wrap;gap:8px}.angka div{flex:0 0 auto;min-width:120px;background:#000a;border-bottom-width:3px;border-radius:8px;padding:7px 14px;font-size:12px}.angka b{font-size:clamp(18px,2vw,28px)}
+.baris{width:min(520px,100%);grid-template-columns:minmax(90px,1fr) 1.4fr auto;gap:10px;margin:2px 0;padding:3px 10px;background:#000a;border-radius:6px;font-size:13px}.baris .bar{height:8px}.tv:fullscreen .baris{width:min(760px,100%);font-size:20px}
+.tvnav{display:flex;justify-content:center;gap:8px;padding:10px}.tvnav button{width:26px;height:6px;padding:0;background:#ffffff44}.tvnav button.on{background:#ffd166}
+.tv:fullscreen{border:0;border-radius:0;display:flex;flex-direction:column}.tv:fullscreen .banner{flex:1;height:auto;font-size:22px}
+.grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.box{background:#fff;border-radius:14px;padding:16px;min-width:0;margin-top:14px}.grid .box{margin:0}
+#stat{grid-template-columns:repeat(6,minmax(0,1fr))}.stat{display:flex;flex-direction:column;gap:10px;padding:14px;border-top:4px solid var(--w)}.stat i{align-self:flex-start;font-size:20px;color:#fff;background:var(--w);border-radius:10px;padding:6px 11px}.stat span{color:#55706a;font-size:13px}.stat b{display:block;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:1100px){#stat{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){#stat{grid-template-columns:repeat(2,minmax(0,1fr))}.stat b{font-size:17px}}
+.tab{background:#eef4f2;margin:0 4px 8px 0}.tab.on{background:#0b3d35;color:#fff}
+.scroll{overflow:auto;max-height:420px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #e3ece9}
+#map{height:420px;border-radius:10px}canvas{max-height:240px}
+#toast{position:fixed;right:16px;bottom:16px;background:#e63946;color:#fff;padding:14px 18px;border-radius:12px;z-index:999;display:none;max-width:320px}
+#laporan{display:none}
+#ttdform input{display:block;width:100%;font:inherit;padding:8px;margin-top:4px;border:1px solid #b9cfc9;border-radius:8px}
+@page{size:A4;margin:14mm}
+@media print{body{background:#fff;color:#111;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*{display:none!important}body>#laporan{display:block!important}
+#laporan .kop{text-align:center;border-bottom:3px double #0b3d35;padding-bottom:10px}.kop b{display:block;font-size:15pt}
+#laporan h3{text-align:center;font-size:13pt;margin:16px 0 2px}#laporan h4{font-size:11.5pt;color:#0b3d35;border-bottom:1.5px solid #0b3d35;padding-bottom:4px;margin:18px 0 8px;break-after:avoid}
+#laporan p{margin:4px 0;line-height:1.55}#laporan .c{text-align:center}
+#laporan table{font-size:9.5pt}#laporan th{background:#0b3d35;color:#fff}#laporan th,#laporan td{border:1px solid #b7c9c4;padding:5px 7px;vertical-align:top}#laporan .r{text-align:right;white-space:nowrap}
+#laporan tr{break-inside:avoid}.bar{height:8px;background:#06a77d;border-radius:2px;min-width:1px}.ttd{display:flex;justify-content:space-between;text-align:center;margin-top:28px;break-inside:avoid}.ttd>div{width:42%}.ttd>div:last-child{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.jalan{white-space:normal}.jalan span{animation:none;padding:0}}
+</style></head><body>
+<header><h1><i class="bi bi-recycle"></i> SAPU Admin, Bidang PLP Nagekeo</h1>
+<div><select id="bulan"><option value="">Data aktif</option></select> <button id="suara"><i class="bi bi-volume-mute-fill"></i> Aktifkan suara</button> <button onclick="print()"><i class="bi bi-printer-fill"></i> Cetak laporan</button> <button onclick="location.href='/logout'"><i class="bi bi-box-arrow-right"></i> Keluar</button></div></header>
+<main>
+<details class="box"><summary><b><i class="bi bi-pen-fill" style="color:#8338ec"></i> Atur tanda tangan laporan</b></summary>
+<p>Tersimpan otomatis di browser ini. Kosongkan jabatan "Mengetahui" jika hanya satu penanda tangan.</p><div class="grid" id="ttdform"></div></details>
+<div class="tv" id="tv"><div class="tvbar"><span class="live">LIVE</span><b>Videotron SAPU Nagekeo</b><span id="jam"></span><button id="penuh" title="Layar penuh"><i class="bi bi-arrows-fullscreen"></i></button></div>
+<div class="banner" id="banner"></div><div class="jalan"><span id="info">Memuat data...</span></div><div class="tvnav" id="nav"></div></div>
+<div class="grid" id="stat"></div>
+<div class="grid">
+<div class="box"><h2><i class="bi bi-pie-chart-fill" style="color:#3a86ff"></i> Pengaduan per kategori</h2><canvas id="c1"></canvas></div>
+<div class="box"><h2><i class="bi bi-trash3-fill" style="color:#f77f00"></i> Produksi sampah (ton)</h2><canvas id="c2"></canvas></div>
+<div class="box"><h2><i class="bi bi-cash-coin" style="color:#06a77d"></i> Retribusi terbayar per kelurahan</h2><canvas id="c3"></canvas></div>
+</div>
+<div class="box"><h2><i class="bi bi-geo-alt-fill" style="color:#e63946"></i> Peta pengaduan</h2><div id="map"></div></div>
+<div class="box"><h2><i class="bi bi-list-check" style="color:#8338ec"></i> Daftar pengaduan</h2><div id="tabs"></div><input id="cari" placeholder="Cari nama atau alamat" style="padding:8px;width:100%;max-width:320px">
+<div class="scroll"><table><thead><tr><th>Waktu</th><th>Pelapor</th><th>Alamat</th><th>Keterangan</th><th>Status</th><th class="aksi">Aksi</th></tr></thead><tbody id="isi"></tbody></table></div></div>
+</main><div id="laporan"></div><div id="toast" role="alert"></div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var D=null,tab='semua',kenal=null,suaraOn=false,charts={},antre=false;
+var KAT={semua:'Semua',lunas:'Sudah bayar',belum:'Terdaftar, belum bayar',tidak:'Belum terdaftar'};
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function rp(n){return 'Rp '+Number(n||0).toLocaleString('id-ID')}
+
+var FOTO=['1532996122724-e3c354a0b15b','1611284446314-60a58ac0deb9','1618477461853-cf6ed80faba5'];
+var n=0,jamSlide;
+function putar(i){var s=document.querySelectorAll('.slide');n=(i+s.length)%s.length;for(var k=0;k<s.length;k++){s[k].classList.toggle('on',k===n);$('nav').children[k].classList.toggle('on',k===n)}clearInterval(jamSlide);jamSlide=setInterval(function(){putar(n+1)},8000)}
+function tayang(isi){$('banner').innerHTML=isi.map(function(h,i){return '<div class="slide" style="background-image:linear-gradient(transparent 45%,rgba(0,0,0,.55)),url(https://images.unsplash.com/photo-'+FOTO[i%3]+'?w=1400&q=70)">'+h+'</div>'}).join('');
+$('nav').innerHTML=isi.map(function(h,i){return '<button data-i="'+i+'" aria-label="Tayangan '+(i+1)+'"></button>'}).join('');putar(n)}
+tayang(['<h3>Nagekeo bersih dimulai dari laporan warga</h3>']);
+$('nav').onclick=function(e){if(e.target.dataset.i)putar(+e.target.dataset.i)};
+$('penuh').onclick=function(){if(document.fullscreenElement)document.exitFullscreen();else if($('tv').requestFullscreen)$('tv').requestFullscreen()};
+setInterval(function(){$('jam').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Makassar'})+' WITA'},1000);
+function judul(ikon,t){var w={'megaphone-fill':'#ff6b6b','cash-coin':'#06d6a0','bar-chart-fill':'#4cc9f0',recycle:'#80ed99','people-fill':'#c77dff','bell-fill':'#ffd166'};return '<h3><i class="bi bi-'+ikon+'" style="color:'+w[ikon]+'"></i>'+t+'</h3>'}
+function kotak(a){return '<div class="angka">'+a.map(function(k){return '<div style="--w:'+k[2]+'"><i class="bi bi-'+k[3]+'" style="color:'+k[2]+';font-size:1.5em;margin-right:6px;vertical-align:-2px"></i>'+k[0]+'<b>'+k[1]+'</b></div>'}).join('')+'</div>'}
+function deret(a){var max=Math.max.apply(null,a.map(function(r){return r[1]}).concat(0));return a.map(function(r){return '<div class="baris"><span>'+(r[3]?'<i class="bi bi-'+r[3]+'" style="color:'+r[4]+';font-size:1.35em;margin-right:8px;vertical-align:-2px"></i>':'')+esc(r[0])+'</span>'+(r[4]?batang(r[1],max).replace('class="bar" style="','class="bar" style="background:'+r[4]+';'):batang(r[1],max))+'<span>'+r[2]+'</span></div>'}).join('')||'<p>Belum ada data.</p>'}
+function videotron(P,selesai,c,uang){var akhir=P.slice().sort(function(a,b){return new Date(b.waktu)-new Date(a.waktu)})[0];
+var W=['#4cc9f0','#06d6a0','#ffd166','#c77dff','#ff6b6b'];
+var prod=D.produksi.map(function(p,i){var t=String(p[0]).toLowerCase(),ik=/plastik/.test(t)?'cup-straw':/organik/.test(t)?'tree-fill':/kaca/.test(t)?'cup-fill':/kertas/.test(t)?'file-earmark-fill':/logam|besi/.test(t)?'nut-fill':'box-seam-fill';return [p[0],Number(p[1]),angka(p[1])+' ton',ik,W[i%5]]});
+var ret=D.retribusi.slice(0,5).map(function(r,i){return [r[0],r[2],rp(r[2]),'geo-alt-fill',W[i%5]]});
+tayang([judul('megaphone-fill','Pengaduan warga')+kotak([['Masuk',P.length,'#4cc9f0','inboxes-fill'],['Diangkut',selesai,'#06d6a0','truck'],['Menunggu',P.length-selesai,'#ff6b6b','exclamation-triangle-fill']]),
+judul('cash-coin','Retribusi tahun '+esc(D.tahun))+kotak([['Terbayar',rp(uang),'#06d6a0','cash-stack'],['Produksi (ton)',angka(D.totalProduksi),'#f9a03f','trash3-fill']]),
+judul('bar-chart-fill','Lima kelurahan/desa dengan setoran terbesar')+deret(ret),
+judul('recycle','Komposisi sampah')+deret(prod),
+judul('people-fill','Status retribusi pelapor')+deret([['Sudah bayar',c.lunas,c.lunas,'check-circle-fill','#06d6a0'],['Belum bayar',c.belum,c.belum,'hourglass-split','#ffd166'],['Belum terdaftar',c.tidak,c.tidak,'person-x-fill','#ff6b6b']]),
+judul('bell-fill','Pengaduan terbaru')+(akhir?'<h3><i class="bi bi-person-circle" style="color:#4cc9f0"></i>'+esc(akhir.nama)+'</h3><p><i class="bi bi-geo-alt-fill" style="color:#ff6b6b"></i> '+esc(akhir.alamat||'Alamat tidak dicantumkan')+'</p><p><i class="bi bi-chat-left-text-fill" style="color:#ffd166"></i> '+esc(String(akhir.laporan).slice(0,140))+'</p><p><i class="bi bi-'+(akhir.status==='Sudah Diangkut'?'check-circle-fill" style="color:#06d6a0':'clock-fill" style="color:#f9a03f')+'"></i> <b>'+esc(akhir.status)+'</b></p>':'<p>Belum ada pengaduan.</p>')])}
+
+var map=null,layer=null;
+if(window.L){map=L.map('map').setView([-8.7046,121.2823],13);
+var jalan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
+var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'&copy; Esri',maxNativeZoom:17});
+L.control.layers({Jalan:jalan,Satelit:sat}).addTo(map);layer=L.layerGroup().addTo(map)}
+
+function ucap(t){if(!suaraOn||!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.pitch=1.15;
+var v=speechSynthesis.getVoices().filter(function(x){return /^id/i.test(x.lang)});
+u.voice=v.find(function(x){return /gadis|damayanti|female|google/i.test(x.name)})||v[0]||null;speechSynthesis.speak(u)}
+$('suara').onclick=function(){suaraOn=!suaraOn;this.innerHTML=suaraOn?'<i class="bi bi-volume-up-fill"></i> Suara aktif':'<i class="bi bi-volume-mute-fill"></i> Aktifkan suara';if(suaraOn)ucap('Notifikasi suara aktif');else speechSynthesis.cancel()};
+
+function muat(){if(antre)return;antre=true;var b=$('bulan').value;
+fetch('/api?bulan='+b).then(function(r){if(r.status===401)location.href='/';return r.json()}).then(function(d){if(d.error)throw new Error(d.error);if(b!==$('bulan').value)return;D=d;if(!b)cekBaru();gambar()})
+.catch(function(e){$('info').textContent='Gagal memuat data: '+e.message+'. Periksa GAS_URL dan API_KEY.'}).finally(function(){antre=false;if(b!==$('bulan').value)muat()})}
+function cekBaru(){var baru=kenal?D.laporan.filter(function(x){return !kenal.has(x.id)}):[];kenal=new Set(D.laporan.map(function(x){return x.id}));
+baru.forEach(function(x){var t='Pengaduan baru dari '+x.nama+', alamat '+(x.alamat||'tidak dicantumkan');$('toast').textContent=t;$('toast').style.display='block';setTimeout(function(){$('toast').style.display='none'},10000);ucap(t+'. '+x.laporan)})}
+
+function grafik(id,type,labels,data,warna){if(!window.Chart)return;if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type:type,data:{labels:labels,datasets:[{data:data,backgroundColor:warna,borderRadius:6}]},options:{plugins:{legend:{display:type==='doughnut',position:'bottom'}}}})}
+function gambar(){var L_=D.laporan,c={lunas:0,belum:0,tidak:0};L_.forEach(function(x){c[x.kategori]++});
+var selesai=L_.filter(function(x){return x.status==='Sudah Diangkut'}).length;
+var wajib=0,uang=0;D.retribusi.forEach(function(r){wajib+=Number(r[1])||0;uang+=Number(r[2])||0});
+var S=[['inboxes-fill','#3a86ff','Total pengaduan',L_.length],['truck','#2a9d8f','Sudah diangkut',selesai],['exclamation-triangle-fill','#e63946','Menunggu',L_.length-selesai],['trash3-fill','#f77f00','Produksi (ton)',Number(D.totalProduksi||0).toLocaleString('id-ID',{maximumFractionDigits:3})],['people-fill','#8338ec','Wajib retribusi',wajib.toLocaleString('id-ID')],['cash-coin','#06a77d','Terbayar '+esc(D.tahun),rp(uang)]];
+$('stat').innerHTML=S.map(function(s){return '<div class="box stat" style="--w:'+s[1]+'"><i class="bi bi-'+s[0]+'"></i><div><span>'+s[2]+'</span><b>'+s[3]+'</b></div></div>'}).join('');
+var teks=[['inboxes-fill','#4cc9f0',L_.length+' pengaduan masuk'],['truck','#06d6a0',selesai+' sudah diangkut'],['exclamation-triangle-fill','#ff6b6b',(L_.length-selesai)+' menunggu diangkut'],['trash3-fill','#f9a03f','Produksi sampah '+angka(D.totalProduksi)+' ton'],['people-fill','#c77dff',wajib+' wajib retribusi'],['cash-coin','#ffd166','Terbayar '+esc(D.tahun)+' '+rp(uang)]];
+$('info').innerHTML=teks.map(function(t){return '<i class="bi bi-'+t[0]+'" style="color:'+t[1]+'"></i>'+t[2]}).join('');
+videotron(L_,selesai,c,uang);
+var pilih=$('bulan').value;$('bulan').innerHTML='<option value="">Data aktif</option>'+D.arsip.map(function(a){return '<option value="'+esc(a)+'">Arsip '+esc(a.replace('_','-'))+'</option>'}).join('');$('bulan').value=pilih;
+grafik('c1','doughnut',['Sudah bayar','Belum bayar','Belum terdaftar'],[c.lunas,c.belum,c.tidak],['#06a77d','#ffb703','#e63946']);
+grafik('c2','bar',D.produksi.map(function(p){return p[0]}),D.produksi.map(function(p){return p[1]}),'#f77f00');
+grafik('c3','bar',D.retribusi.map(function(r){return r[0]}),D.retribusi.map(function(r){return r[2]}),'#8338ec');
+if(layer){layer.clearLayers();L_.forEach(function(x){var a=parseFloat(String(x.lat).replace("'",'').replace(',','.')),o=parseFloat(String(x.lng).replace("'",'').replace(',','.'));if(isNaN(a)||isNaN(o))return;
+L.circleMarker([a,o],{radius:9,color:'#fff',fillOpacity:1,fillColor:x.status==='Sudah Diangkut'?'#2a9d8f':'#e63946'}).bindPopup('<b>'+esc(x.nama)+'</b><br>'+esc(x.laporan)).addTo(layer)})}
+tabel()}
+function tabel(){if(!D)return;
+$('tabs').innerHTML=Object.keys(KAT).map(function(k){var j=D.laporan.filter(function(x){return k==='semua'||x.kategori===k}).length;return '<button class="tab'+(k===tab?' on':'')+'" data-k="'+k+'">'+KAT[k]+' ('+j+')</button>'}).join('');
+var q=$('cari').value.toLowerCase(),arsip=$('bulan').value;
+$('isi').innerHTML=D.laporan.filter(function(x){return(tab==='semua'||x.kategori===tab)&&(x.nama+' '+x.alamat).toLowerCase().indexOf(q)>-1}).reverse().map(function(x){var ok=x.status==='Sudah Diangkut';
+var foto=/^https:\/\//.test(x.foto)?' <a href="'+esc(x.foto)+'" target="_blank" rel="noopener"><i class="bi bi-image"></i></a>':'';
+var aksi=arsip?'Arsip':(ok?'':'<button data-a="selesai" data-id="'+esc(x.id)+'" title="Tandai diangkut"><i class="bi bi-check-circle-fill" style="color:#06a77d"></i></button>')+'<button data-a="hapus" data-id="'+esc(x.id)+'" title="Hapus"><i class="bi bi-trash3-fill" style="color:#e63946"></i></button>';
+return '<tr><td>'+new Date(x.waktu).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})+'</td><td><b>'+esc(x.nama)+'</b><br>'+esc(KAT[x.kategori])+'</td><td>'+esc(x.alamat||'-')+'</td><td>'+esc(x.laporan)+foto+'</td><td style="color:'+(ok?'#06a77d':'#e63946')+'">'+esc(x.status)+'</td><td class="aksi">'+aksi+'</td></tr>'}).join('')||'<tr><td colspan="6">Belum ada pengaduan di bagian ini.</td></tr>'}
+$('tabs').onclick=function(e){var k=e.target.dataset.k;if(k){tab=k;tabel()}};
+$('cari').oninput=tabel;$('bulan').onchange=muat;
+$('isi').onclick=function(e){var b=e.target.closest('button');if(!b)return;
+if(b.dataset.ya!=='1'){b.dataset.ya='1';b.append(' Yakin?');setTimeout(function(){if(b.isConnected)tabel()},4000);return}
+b.disabled=true;var f=new FormData();f.append('action',b.dataset.a);f.append('id',b.dataset.id);
+fetch('/api',{method:'POST',body:f}).then(function(r){return r.json()}).then(function(d){if(d.error)throw new Error(d.error);muat()}).catch(function(x){$('info').textContent='Aksi gagal: '+x.message;tabel()})};
+function tbl(judul,baris,kanan){var k=function(i){return kanan.indexOf(i)>-1?' class="r"':''};
+return '<table><thead><tr>'+judul.map(function(j,i){return '<th'+k(i)+'>'+j+'</th>'}).join('')+'</tr></thead><tbody>'+(baris.map(function(r){return '<tr>'+r.map(function(v,i){return '<td'+k(i)+'>'+v+'</td>'}).join('')+'</tr>'}).join('')||'<tr><td colspan="'+judul.length+'">Tidak ada data.</td></tr>')+'</tbody></table>'}
+function persen(a,b){return b?(a/b*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'0%'}
+function batang(a,max){return '<div class="bar" style="width:'+(max?a/max*100:0)+'%"></div>'}
+function angka(n){return Number(n||0).toLocaleString('id-ID',{maximumFractionDigits:3})}
+function susun(){if(!D){$('laporan').innerHTML='<p>Data belum dimuat. Tutup lalu cetak ulang.</p>';return}
+var P=D.laporan,n=P.length,ok=P.filter(function(x){return x.status==='Sudah Diangkut'}).length,tunggu=n-ok;
+var uang=0,wajib=0;D.retribusi.forEach(function(r){wajib+=r[1];uang+=r[2]});
+var total=Number(D.totalProduksi)||0,prod=D.produksi.slice().sort(function(a,b){return b[1]-a[1]}),maxP=prod.length?Number(prod[0][1]):0;
+var ret=D.retribusi.slice().sort(function(a,b){return b[2]-a[2]}),maxR=ret.length?ret[0][2]:0;
+var kat=['lunas','belum','tidak'].map(function(k){var g=P.filter(function(x){return x.kategori===k}),j=g.filter(function(x){return x.status==='Sudah Diangkut'}).length;return [KAT[k],g.length,persen(g.length,n),j,g.length-j]});
+var nol=ret.filter(function(r){return r[1]>0&&!r[2]}).map(function(r){return esc(r[0])});
+var tanpa=P.filter(function(x){return x.kategori==='tidak'}).length,belum=P.filter(function(x){return x.kategori==='belum'}).length;
+var saran=[];
+if(tunggu)saran.push('Jadwalkan pengangkutan untuk '+tunggu+' pengaduan yang belum ditangani, dimulai dari yang paling lama.');
+if(tanpa)saran.push('Verifikasi '+tanpa+' pelapor yang belum terdaftar, lalu daftarkan sebagai wajib retribusi bila memenuhi syarat.');
+if(belum)saran.push('Lakukan penagihan kepada '+belum+' pelapor terdaftar yang belum membayar pada bulan pengaduan.');
+if(nol.length)saran.push('Belum ada pembayaran tahun '+esc(D.tahun)+' dari Kelurahan/Desa '+nol.join(', ')+'. Prioritaskan sosialisasi di wilayah tersebut.');
+if(!saran.length)saran.push('Pertahankan waktu tanggap dan ketertiban pencatatan.');
+var tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),b=$('bulan').value;
+$('laporan').innerHTML='<div class="kop"><b>PEMERINTAH KABUPATEN NAGEKEO</b>Bidang Penyehatan Lingkungan Permukiman (PLP)</div>'
++'<h3>LAPORAN ANALISIS PENGELOLAAN PERSAMPAHAN</h3><p class="c">'+(b?'Arsip bulan '+esc(b.replace('_','-')):'Data aktif')+', dicetak '+tgl+'</p>'
++'<h4>A. Ringkasan eksekutif</h4><p>Tercatat '+n+' pengaduan; '+ok+' sudah diangkut ('+persen(ok,n)+') dan '+tunggu+' menunggu penanganan. Produksi sampah tercatat '+angka(total)+' ton. Penerimaan retribusi tahun '+esc(D.tahun)+' sebesar <b>'+rp(uang)+'</b> dengan '+wajib+' wajib retribusi terdaftar'+(ret.length&&uang?'. Kontribusi terbesar berasal dari '+esc(ret[0][0])+' ('+persen(maxR,uang)+')':'')+'.</p>'
++'<h4>B. Pengaduan menurut status retribusi</h4>'+tbl(['Kategori pelapor','Jumlah','Porsi','Diangkut','Menunggu'],kat,[1,2,3,4])
++'<h4>C. Komposisi produksi sampah</h4>'+tbl(['Jenis','Volume (ton)','Porsi dari total','Perbandingan'],prod.map(function(p){return [esc(p[0]),angka(p[1]),persen(p[1],total),batang(p[1],maxP)]}),[1,2])
++'<h4>D. Retribusi per kelurahan/desa</h4>'+tbl(['Kelurahan/Desa','Wajib','Terbayar','Porsi','Perbandingan'],ret.map(function(r){return [esc(r[0]),r[1],rp(r[2]),persen(r[2],uang),batang(r[2],maxR)]}).concat([['<b>Jumlah</b>','<b>'+wajib+'</b>','<b>'+rp(uang)+'</b>','','']]),[1,2,3])
++'<h4>E. Daftar pengaduan</h4>'+tbl(['No','Waktu','Pelapor','Alamat','Keterangan','Status'],P.map(function(x,i){return [i+1,new Date(x.waktu).toLocaleDateString('id-ID'),esc(x.nama),esc(x.alamat||'-'),esc(x.laporan),esc(x.status)]}),[])
++'<h4>F. Rekomendasi tindak lanjut</h4>'+saran.map(function(t,i){return '<p>'+(i+1)+'. '+t+'</p>'}).join('')
++blokTtd(tgl)}
+var ISIAN=[['tempat','Tempat','Mbay'],['tanggal','Tanggal (kosong = hari ini)',''],['jabatan','Jabatan penanda tangan','Kepala Bidang PLP'],['nama','Nama lengkap dan gelar',''],['pangkat','Pangkat/Golongan',''],['nip','NIP',''],['jabatan2','Mengetahui: jabatan',''],['nama2','Mengetahui: nama',''],['pangkat2','Mengetahui: pangkat',''],['nip2','Mengetahui: NIP','']];
+var T={};try{T=JSON.parse(localStorage.getItem('sapu_ttd'))||{}}catch(e){}
+ISIAN.forEach(function(f){if(T[f[0]]===undefined)T[f[0]]=f[2]});
+$('ttdform').innerHTML=ISIAN.map(function(f){return '<label>'+f[1]+'<input data-f="'+f[0]+'" type="'+(f[0]==='tanggal'?'date':'text')+'" value="'+esc(T[f[0]])+'"></label>'}).join('');
+$('ttdform').oninput=function(e){T[e.target.dataset.f]=e.target.value;try{localStorage.setItem('sapu_ttd',JSON.stringify(T))}catch(x){}};
+function blokTtd(hariIni){var tgl=T.tanggal?new Date(T.tanggal+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):hariIni;
+function kolom(atas,jab,nm,pkt,nip){return '<div>'+atas+'<br>'+esc(jab)+'<br><br><br><br><b><u>'+esc(nm||'(.......................................)')+'</u></b>'+(pkt?'<br>'+esc(pkt):'')+'<br>NIP. '+esc(nip)+'</div>'}
+return '<div class="ttd">'+(T.jabatan2?kolom('Mengetahui,',T.jabatan2,T.nama2,T.pangkat2,T.nip2):'')+kolom(esc(T.tempat)+', '+tgl,T.jabatan,T.nama,T.pangkat,T.nip)+'</div>'}
+window.addEventListener('beforeprint',susun);
+muat();setInterval(muat,30000);
+</script></body></html>`;

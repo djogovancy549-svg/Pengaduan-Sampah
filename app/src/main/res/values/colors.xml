@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sapu_emerald_dark">#0B3D35</color>
+    <color name="sapu_emerald_deep">#082C26</color>
+    <color name="sapu_teal">#06A77D</color>
+    <color name="sapu_mint">#06D6A0</color>
+    <color name="sapu_gold">#FFD166</color>
+    <color name="sapu_bg_light">#EEF4F2</color>
+    <color name="sapu_red">#E63946</color>
+</resources>
